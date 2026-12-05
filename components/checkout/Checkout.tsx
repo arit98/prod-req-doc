@@ -352,7 +352,7 @@ export function Checkout() {
                 {!validShipping ? <p className="text-xs text-warn">Add a delivery address to continue.</p> : null}
                 {payError ? <p className="text-xs text-danger" role="alert">{payError}</p> : null}
                 <p className="text-xs text-paper/40 text-center">
-                  Sandbox mode — use test card 4111 1111 1111 1111 · any future date · any CVC
+                  Sandbox mode — use test card 4100 2800 0000 1007 · any future date · any CVC
                 </p>
               </div>
             </div>
