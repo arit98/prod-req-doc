@@ -1,32 +1,13 @@
 import Link from 'next/link';
 import { DIVISION_LIST } from '@/lib/catalog/divisions';
-import { PRODUCTS, getProduct, toClientProduct } from '@/lib/catalog/products';
-import { resolveProduct } from '@/lib/catalog/resolve';
-import { quoteProduct, formatCents } from '@/lib/pricing/engine';
+import { toClientProduct } from '@/lib/catalog/products';
+import { listProductDefs } from '@/lib/db/products';
+import { getSessionUser } from '@/lib/auth/session';
+import { formatCents } from '@/lib/pricing/engine';
 import { ButtonLink, Eyebrow } from '@/components/ui/primitives';
 import { ProductCard } from '@/components/ui/ProductCard';
+import { HeroCalculator } from '@/components/home/HeroCalculator';
 import { divisionClasses, fromPriceFor, leadTimeLabel } from '@/lib/ui/catalog';
-
-/**
- * The hero "spec sheet" is a real quote from the real engine — computed at
- * render time so it can never drift from what the configurator charges.
- */
-const SAMPLE_SLUG = 'coroplast-race-numbers';
-const SAMPLE_CONFIG = {
-  material: 'coro5',
-  sides: 'single',
-  grommets: 'four',
-  colour: 'full',
-  quantity: 150,
-};
-const SAMPLE_SIZE = { w: 297, h: 420 };
-
-function sampleQuote() {
-  const product = getProduct(SAMPLE_SLUG)!;
-  const resolved = resolveProduct(product, { ...SAMPLE_CONFIG, width: SAMPLE_SIZE.w, height: SAMPLE_SIZE.h });
-  const quote = quoteProduct(product, resolved.config, resolved.size, 150);
-  return { product, quote, size: resolved.size };
-}
 
 const STEPS = [
   {
@@ -58,9 +39,12 @@ const FACTS = [
   { k: 'Proof gate', v: 'Production is blocked until an approved proof exists.' },
 ];
 
-export default function HomePage() {
-  const featured = PRODUCTS.filter((p) => p.featured);
-  const sample = sampleQuote();
+export default async function HomePage() {
+  const user = await getSessionUser();
+  const products = await listProductDefs();
+  const featuredList = products.filter((p) => p.featured);
+  const featured = featuredList.length > 0 ? featuredList : products.slice(0, 6);
+  const clientProducts = products.map(toClientProduct);
 
   return (
     <div>
@@ -110,37 +94,8 @@ export default function HomePage() {
               </dl>
             </div>
 
-            {/* Live "spec sheet" panel — real figures pulled from the engine. */}
-            <aside className="panel reg-mark h-fit lg:sticky lg:top-28">
-              <div className="border-b border-line px-5 py-4">
-                <div className="mono-label text-paper/45">Sample quote · live engine</div>
-                <div className="display mt-1 text-xl">{sample.product.name}</div>
-              </div>
-              <div className="divide-y divide-line-soft">
-                <SampleRow k="Size" v={`${sample.size.w} × ${sample.size.h} mm`} />
-                <SampleRow k="Quantity" v={String(sample.quote.quantity)} />
-                <SampleRow k="List unit" v={formatCents(sample.quote.listUnitCents)} />
-                <SampleRow k="Volume tier" v={sample.quote.discountLabel ?? '—'} />
-                <SampleRow k="Discount" v={`−${sample.quote.discountPct}%`} />
-                <SampleRow k="Set-up" v={formatCents(sample.quote.setupCents)} />
-              </div>
-              <div className="flex items-center justify-between gap-4 bg-signal px-5 py-4 text-ink">
-                <span className="mono-label">Unit after discount</span>
-                <span className="display text-2xl">{formatCents(sample.quote.unitCents)}</span>
-              </div>
-              <div className="px-5 py-4">
-                <p className="text-xs leading-relaxed text-paper/50">
-                  Computed at render from the same resolver and pricing engine the order path uses —
-                  the configurator shows the identical figure.
-                </p>
-                <Link
-                  href={`/products/${sample.product.division}/${sample.product.slug}`}
-                  className="mono-label mt-3 inline-block text-signal hover:text-signal-2"
-                >
-                  Configure this →
-                </Link>
-              </div>
-            </aside>
+            {/* Live interactive calculator powered by the pricing engine. */}
+            <HeroCalculator products={clientProducts} />
           </div>
         </div>
       </section>
@@ -162,7 +117,7 @@ export default function HomePage() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DIVISION_LIST.map((division) => {
             const classes = divisionClasses(division.id);
-            const count = PRODUCTS.filter((p) => p.division === division.id).length;
+            const count = products.filter((p) => p.division === division.id).length;
             return (
               <Link
                 key={division.id}
@@ -231,34 +186,36 @@ export default function HomePage() {
       {/* ---------------------------------------------------------------- */}
       {/* CTA                                                               */}
       {/* ---------------------------------------------------------------- */}
-      <section className="border-t border-line bg-signal text-ink">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="mono-label text-ink/60">Ready when you are</div>
-            <h2 className="display mt-2 text-3xl sm:text-4xl">
-              Open an account, or sign in to reorder.
-            </h2>
-            <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-ink/70">
-              Demo customer: demo@digitalheroes.test / demo1234 · Admin: admin@digitalheroes.test /
-              admin1234
-            </p>
+      {!user &&
+        <section className="border-t border-line bg-signal text-ink">
+          <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="mono-label text-ink/60">Ready when you are</div>
+              <h2 className="display mt-2 text-3xl sm:text-4xl">
+                Open an account, or sign in to reorder.
+              </h2>
+              <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-ink/70">
+                Demo customer: demo@digitalheroes.test / demo1234 · Admin: admin@digitalheroes.test /
+                admin1234
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <Link
+                href="/signup"
+                className="mono-label bg-ink px-5 py-3 text-paper transition-colors hover:bg-ink-3"
+              >
+                Create account
+              </Link>
+              <Link
+                href="/login"
+                className="mono-label border border-ink/40 px-5 py-3 text-ink transition-colors hover:border-ink"
+              >
+                Sign in
+              </Link>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link
-              href="/signup"
-              className="mono-label bg-ink px-5 py-3 text-paper transition-colors hover:bg-ink-3"
-            >
-              Create account
-            </Link>
-            <Link
-              href="/login"
-              className="mono-label border border-ink/40 px-5 py-3 text-ink transition-colors hover:border-ink"
-            >
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      }
     </div>
   );
 }

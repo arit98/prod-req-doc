@@ -37,9 +37,19 @@ create table if not exists users (
   role           text not null default 'customer'
                    check (role in ('customer','admin')),
   is_active      boolean not null default true,
+  email_verified boolean not null default false,
   created_at     timestamptz not null default now(),
   last_login_at  timestamptz
 );
+
+create table if not exists email_verification_tokens (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references users(id) on delete cascade,
+  token_hash  text not null unique,          -- sha256 of the verification token
+  expires_at  timestamptz not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists email_verification_user_idx on email_verification_tokens(user_id);
 
 create table if not exists sessions (
   id          uuid primary key default gen_random_uuid(),
@@ -183,6 +193,29 @@ create table if not exists status_events (
   created_at timestamptz not null default now()
 );
 create index if not exists status_events_order_idx on status_events(order_id, created_at);
+
+-- ---------------------------------------------------------------------------
+-- Dynamic product catalogue
+-- ---------------------------------------------------------------------------
+create table if not exists products (
+  id          text primary key,
+  slug        text not null unique,
+  division    text not null,
+  name        text not null,
+  tagline     text not null default '',
+  description text not null default '',
+  highlights  jsonb not null default '[]'::jsonb,
+  sizing      jsonb not null default '{}'::jsonb,
+  params      jsonb not null default '[]'::jsonb,
+  pricing     jsonb not null default '{}'::jsonb,
+  definition  jsonb not null default '{}'::jsonb,
+  is_active   boolean not null default true,
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists products_division_idx on products(division, is_active, sort_order);
+create index if not exists products_slug_idx on products(slug);
 `;
 
 /** Number of statements — used by the bootstrap to report applied schema. */

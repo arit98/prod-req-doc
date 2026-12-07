@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getProduct } from '@/lib/catalog/products';
+import type { DivisionId, ProductDef } from '@/lib/catalog/types';
 import { resolveProduct } from '@/lib/catalog/resolve';
 import { quoteOrderTotals, quoteProduct, formatCents, SHIPPING_RATES_CENTS, TAX_LABEL } from '@/lib/pricing/engine';
 import type { DesignDoc } from '@/lib/design/types';
@@ -69,7 +70,72 @@ export function Checkout() {
 
   const doc: DesignDoc | null = design ? (design.doc as DesignDoc) : null;
   const productSlug = doc?.meta?.productSlug ?? '';
-  const product = useMemo(() => getProduct(productSlug), [productSlug]);
+  const staticProduct = useMemo(() => getProduct(productSlug), [productSlug]);
+  const [dynamicProduct, setDynamicProduct] = useState<ProductDef | null>(null);
+
+  useEffect(() => {
+    if (!productSlug || staticProduct) {
+      setDynamicProduct(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(`/api/products/${encodeURIComponent(productSlug)}`);
+      if (!res.ok || cancelled) return;
+      const data = (await res.json().catch(() => ({}))) as {
+        product?: {
+          id: string;
+          slug: string;
+          division: string;
+          name: string;
+          tagline?: string;
+          description?: string;
+          highlights?: string[];
+          sizing?: Partial<ProductDef['sizing']>;
+          params?: ProductDef['params'];
+          pricing?: Partial<ProductDef['pricing']>;
+          definition?: Partial<ProductDef>;
+        };
+      };
+      if (cancelled || !data.product) return;
+      const p = data.product;
+      const def = p.definition ?? {};
+      setDynamicProduct({
+        ...def,
+        id: p.id,
+        slug: p.slug,
+        division: p.division as DivisionId,
+        name: p.name,
+        tagline: p.tagline ?? '',
+        description: p.description ?? '',
+        highlights: Array.isArray(p.highlights) ? p.highlights : [],
+        designable: def.designable ?? false,
+        leadTimeDays: def.leadTimeDays ?? 3,
+        sizing: {
+          mode: p.sizing?.mode ?? 'fixed',
+          defaultW: p.sizing?.defaultW ?? 100,
+          defaultH: p.sizing?.defaultH ?? 100,
+          ...p.sizing,
+        },
+        params: Array.isArray(p.params) ? p.params : [],
+        pricing: {
+          setupCents: p.pricing?.setupCents ?? 0,
+          baseUnitCents: p.pricing?.baseUnitCents ?? 100,
+          volumeTiers:
+            Array.isArray(p.pricing?.volumeTiers) && p.pricing.volumeTiers.length > 0
+              ? p.pricing.volumeTiers
+              : [{ minQty: 1, discountPct: 0, label: '1+' }],
+          shippingClass: p.pricing?.shippingClass ?? 'courier',
+          ...p.pricing,
+        },
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [productSlug, staticProduct]);
+
+  const product = staticProduct ?? dynamicProduct ?? undefined;
   const mergeFields = product?.mergeFields ?? [];
 
   const resolved = useMemo(() => {

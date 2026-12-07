@@ -26,6 +26,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [error, setError] = useState<string | null>(null);
   const [details, setDetails] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
 
   const isLogin = mode === 'login';
   const destination = next && next.startsWith('/') ? next : '/account';
@@ -38,6 +41,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     event.preventDefault();
     setError(null);
     setDetails([]);
+    setNeedsVerification(false);
+    setResendStatus(null);
     setBusy(true);
 
     try {
@@ -48,18 +53,31 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           isLogin
             ? { email: form.email, password: form.password }
             : {
-                email: form.email,
-                password: form.password,
-                fullName: form.fullName,
-                company: form.company || undefined,
-              },
+              email: form.email,
+              password: form.password,
+              fullName: form.fullName,
+              company: form.company || undefined,
+            },
         ),
       });
 
-      const data = (await res.json()) as { error?: string; details?: string[] };
+      const data = (await res.json()) as {
+        error?: string;
+        details?: string[];
+        requiresVerification?: boolean;
+        code?: string;
+      };
       if (!res.ok) {
         setError(data.error ?? 'Something went wrong.');
         setDetails(data.details ?? []);
+        if (data.code === 'EMAIL_NOT_VERIFIED') {
+          setNeedsVerification(true);
+        }
+        return;
+      }
+
+      if (data.requiresVerification) {
+        setVerificationSent(true);
         return;
       }
 
@@ -70,6 +88,41 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function resendVerification() {
+    setResendStatus(null);
+    try {
+      const res = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: form.email }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      setResendStatus(data.message ?? data.error ?? 'Verification email sent.');
+    } catch {
+      setResendStatus('Could not resend verification email. Please try again.');
+    }
+  }
+
+  if (verificationSent) {
+    return (
+      <div className="panel reg-mark w-full max-w-[26rem]">
+        <div className="border-b border-line px-5 py-4">
+          <Eyebrow>Verify your email</Eyebrow>
+          <h1 className="display mt-2 text-2xl">Check your inbox</h1>
+        </div>
+        <div className="space-y-4 p-5 text-sm text-paper/75">
+          <p>
+            We sent a verification link to <span className="font-mono text-paper">{form.email}</span>.
+            Open that link to verify your account before signing in.
+          </p>
+          <Link href="/login" className="mono-label inline-block text-signal hover:text-signal-2">
+            Go to sign in →
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -151,6 +204,20 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {needsVerification ? (
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  onClick={resendVerification}
+                  className="mono-label text-signal hover:text-signal-2 underline"
+                >
+                  Resend verification email
+                </button>
+                {resendStatus ? (
+                  <p className="mt-1 text-xs text-paper/75">{resendStatus}</p>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}

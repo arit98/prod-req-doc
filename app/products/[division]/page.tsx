@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DIVISION_LIST, getDivision } from '@/lib/catalog/divisions';
-import { productsByDivision, toClientProduct } from '@/lib/catalog/products';
+import { toClientProduct } from '@/lib/catalog/products';
+import { listProductDefs } from '@/lib/db/products';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Eyebrow } from '@/components/ui/primitives';
 import { leadTimeLabel } from '@/lib/ui/catalog';
@@ -27,7 +28,7 @@ export default async function DivisionPage({ params }: Props) {
   const division = getDivision(slug);
   if (!division) notFound();
 
-  const products = productsByDivision(division.id);
+  const products = await listProductDefs({ division: division.id });
   const siblings = DIVISION_LIST.filter((d) => d.id !== division.id);
 
   return (

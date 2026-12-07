@@ -7,6 +7,54 @@
  */
 
 import { getProduct } from '../catalog/products';
+import type { DivisionId, ProductDef } from '../catalog/types';
+import type { ProductRow } from '../db/types';
+
+async function resolveProductFromDb(db: Db, slug: string): Promise<ProductDef | undefined> {
+  const staticProduct = getProduct(slug);
+  if (staticProduct) return staticProduct;
+
+  const { rows } = await db.query<ProductRow>(
+    `select * from products where (id = $1 or slug = $1) and is_active = true limit 1`,
+    [slug],
+  );
+  const row = rows[0];
+  if (!row) return undefined;
+
+  const def = (row.definition && typeof row.definition === 'object' ? row.definition : {}) as Partial<ProductDef>;
+  const sizing = (row.sizing && typeof row.sizing === 'object' ? row.sizing : {}) as Partial<ProductDef['sizing']>;
+  const pricing = (row.pricing && typeof row.pricing === 'object' ? row.pricing : {}) as Partial<ProductDef['pricing']>;
+
+  return {
+    ...def,
+    id: row.id,
+    slug: row.slug,
+    division: row.division as DivisionId,
+    name: row.name,
+    tagline: row.tagline ?? '',
+    description: row.description ?? '',
+    highlights: Array.isArray(row.highlights) ? row.highlights : [],
+    designable: def.designable ?? false,
+    leadTimeDays: def.leadTimeDays ?? 3,
+    sizing: {
+      mode: sizing.mode ?? 'fixed',
+      defaultW: sizing.defaultW ?? 100,
+      defaultH: sizing.defaultH ?? 100,
+      ...sizing,
+    },
+    params: Array.isArray(row.params) ? (row.params as ProductDef['params']) : [],
+    pricing: {
+      setupCents: pricing.setupCents ?? 0,
+      baseUnitCents: pricing.baseUnitCents ?? 100,
+      volumeTiers:
+        Array.isArray(pricing.volumeTiers) && pricing.volumeTiers.length > 0
+          ? pricing.volumeTiers
+          : [{ minQty: 1, discountPct: 0, label: '1+' }],
+      shippingClass: pricing.shippingClass ?? 'courier',
+      ...pricing,
+    },
+  };
+}
 import { resolveProduct } from '../catalog/resolve';
 import type { Config } from '../catalog/types';
 import { createDefaultDoc } from '../design/defaults';
@@ -135,7 +183,7 @@ export async function createOrderFromDesign(db: Db, input: CreateOrderInput): Pr
   if (!design) throw new OrderError('Design not found.', 404);
 
   const doc = design.doc as DesignDoc;
-  const product = getProduct(doc.meta.productSlug);
+  const product = await resolveProductFromDb(db, doc.meta.productSlug);
   if (!product) throw new OrderError('That product is no longer available.', 410);
 
   const raw = (doc.meta.config ?? {}) as Record<string, unknown>;
@@ -547,7 +595,7 @@ export async function reorder(db: Db, sourceOrderId: string, userId: string): Pr
   if (!sourceDesign) throw new OrderError('Original artwork is no longer available.', 410);
 
   const doc = sourceDesign.doc as DesignDoc;
-  const product = getProduct(doc.meta.productSlug);
+  const product = await resolveProductFromDb(db, doc.meta.productSlug);
   if (!product) throw new OrderError('That product is no longer available.', 410);
 
   // Copy the artwork so editing the reorder cannot mutate the historical one.

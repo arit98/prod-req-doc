@@ -17,7 +17,50 @@ async function applySchema(db: Db): Promise<void> {
   const { rows } = await db.query<{ exists: string | null }>(
     `select to_regclass('public.users') as exists`,
   );
-  if (rows[0]?.exists) return;
+  if (rows[0]?.exists) {
+    // Idempotent column/table additions for existing local databases.
+    await db.query(
+      `alter table users add column if not exists email_verified boolean not null default false`,
+    );
+    await db.query(`
+      create table if not exists email_verification_tokens (
+        id          uuid primary key default gen_random_uuid(),
+        user_id     uuid not null references users(id) on delete cascade,
+        token_hash  text not null unique,
+        expires_at  timestamptz not null,
+        created_at  timestamptz not null default now()
+      )
+    `);
+    await db.query(
+      `create index if not exists email_verification_user_idx on email_verification_tokens(user_id)`,
+    );
+    await db.query(`
+      create table if not exists products (
+        id          text primary key,
+        slug        text not null unique,
+        division    text not null,
+        name        text not null,
+        tagline     text not null default '',
+        description text not null default '',
+        highlights  jsonb not null default '[]'::jsonb,
+        sizing      jsonb not null default '{}'::jsonb,
+        params      jsonb not null default '[]'::jsonb,
+        pricing     jsonb not null default '{}'::jsonb,
+        definition  jsonb not null default '{}'::jsonb,
+        is_active   boolean not null default true,
+        sort_order  integer not null default 0,
+        created_at  timestamptz not null default now(),
+        updated_at  timestamptz not null default now()
+      )
+    `);
+    await db.query(
+      `create index if not exists products_division_idx on products(division, is_active, sort_order)`,
+    );
+    await db.query(
+      `create index if not exists products_slug_idx on products(slug)`,
+    );
+    return;
+  }
 
   console.log('[db] applying schema …');
   // Statement-by-statement so a partial/aborted previous run can be resumed.

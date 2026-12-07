@@ -73,7 +73,8 @@ export function AdminDashboard() {
           <p className="mono-label text-signal">Internal console</p>
           <h1 className="display text-3xl text-paper">Production dashboard</h1>
         </div>
-        <span className="mono-label border border-line px-2 py-1 text-paper/50">backend: {stats.backend}</span>
+        {/* <span className="mono-label border border-line px-2 py-1 text-paper/50">backend: {stats.backend}</span> */}
+        <span className="mono-label border border-line px-2 py-1 text-paper/50"><Link href="/admin/products">Products</Link></span>
       </header>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

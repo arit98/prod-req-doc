@@ -25,6 +25,24 @@ export type ProofStatus = 'pending' | 'approved' | 'rejected';
 
 export type ArtifactKind = 'print_pdf' | 'merge_csv' | 'manifest_json';
 
+export interface ProductRow {
+  id: string;
+  slug: string;
+  division: string;
+  name: string;
+  tagline: string;
+  description: string;
+  highlights: string[];
+  sizing: unknown;
+  params: unknown;
+  pricing: unknown;
+  definition: unknown;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UserRow {
   id: string;
   email: string;
@@ -34,6 +52,7 @@ export interface UserRow {
   phone: string | null;
   role: UserRole;
   is_active: boolean;
+  email_verified: boolean;
   created_at: string;
   last_login_at: string | null;
 }

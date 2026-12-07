@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { DIVISION_LIST } from '@/lib/catalog/divisions';
-import { PRODUCTS, toClientProduct } from '@/lib/catalog/products';
+import { toClientProduct } from '@/lib/catalog/products';
+import { listProductDefs } from '@/lib/db/products';
 import { DivisionCard } from '@/components/ui/DivisionCard';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Eyebrow } from '@/components/ui/primitives';
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
     'Twelve parameter-driven products across six divisions — labels, race numbers, MTB boards, stamps, trophies and laser cutting. Any size, priced instantly.',
 };
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const products = await listProductDefs();
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 sm:py-20">
       <Eyebrow>Catalogue · 6 divisions · 12 products</Eyebrow>
@@ -36,7 +38,7 @@ export default function ProductsPage() {
             <DivisionCard
               key={division.id}
               division={division}
-              productCount={PRODUCTS.filter((p) => p.division === division.id).length}
+              productCount={products.filter((p) => p.division === division.id).length}
             />
           ))}
         </div>
@@ -48,7 +50,7 @@ export default function ProductsPage() {
           <span className="mono-label text-paper/40">prices from the live engine</span>
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {PRODUCTS.map((product) => (
+          {products.map((product) => (
             <ProductCard key={product.slug} product={toClientProduct(product)} />
           ))}
         </div>

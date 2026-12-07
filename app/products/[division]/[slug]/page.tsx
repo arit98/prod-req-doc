@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DIVISION_LIST } from '@/lib/catalog/divisions';
-import { PRODUCTS, getProduct, toClientProduct } from '@/lib/catalog/products';
+import { PRODUCTS, toClientProduct } from '@/lib/catalog/products';
+import { getProductByIdOrSlug, rowToProductDef } from '@/lib/db/products';
 import { Configurator } from '@/components/configurator/Configurator';
 import { Eyebrow } from '@/components/ui/primitives';
 
@@ -17,15 +18,16 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
-  if (!product) return { title: 'Product not found' };
-  return { title: product.name, description: product.description };
+  const row = await getProductByIdOrSlug(slug);
+  if (!row) return { title: 'Product not found' };
+  return { title: row.name, description: row.description };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { division, slug } = await params;
-  const product = getProduct(slug);
-  if (!product || product.division !== division) notFound();
+  const row = await getProductByIdOrSlug(slug);
+  if (!row || row.division !== division) notFound();
+  const product = rowToProductDef(row);
 
   const divisionMeta = DIVISION_LIST.find((d) => d.id === product.division);
 

@@ -11,7 +11,7 @@ import { createDefaultDoc } from '../design/defaults';
 import type { DesignDoc } from '../design/types';
 import { buildManifest, buildMergeCsv } from '../export/merge';
 import { buildPrintPdfBase64 } from '../export/pdf';
-import { getProduct } from '../catalog/products';
+import { getProduct, PRODUCTS } from '../catalog/products';
 import { resolveProduct } from '../catalog/resolve';
 import { quoteOrderTotals, quoteProduct } from '../pricing/engine';
 import { sha256Hex } from '../utils/hash';
@@ -368,7 +368,36 @@ async function seedOrder(db: Db, spec: SeedOrderSpec): Promise<string> {
   return orderNumber;
 }
 
+export async function seedProductsIfEmpty(db: Db): Promise<void> {
+  const { rows } = await db.query<{ c: number }>(`select count(*)::int as c from products`);
+  if (rows[0].c > 0) return;
+
+  for (let i = 0; i < PRODUCTS.length; i++) {
+    const p = PRODUCTS[i];
+    await db.query(
+      `insert into products (id, slug, division, name, tagline, description, highlights, sizing, params, pricing, definition, is_active, sort_order)
+       values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,true,$12)
+       on conflict (id) do nothing`,
+      [
+        p.id,
+        p.slug,
+        p.division,
+        p.name,
+        p.tagline,
+        p.description,
+        JSON.stringify(p.highlights),
+        JSON.stringify(p.sizing),
+        JSON.stringify(p.params),
+        JSON.stringify(p.pricing),
+        JSON.stringify(p),
+        i,
+      ],
+    );
+  }
+}
+
 export async function seedIfEmpty(db: Db): Promise<void> {
+  await seedProductsIfEmpty(db);
   const { rows } = await db.query<{ c: number }>(`select count(*)::int as c from users`);
   if (rows[0].c > 0) return;
 

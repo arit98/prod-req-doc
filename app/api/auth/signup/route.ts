@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { hashPassword } from '@/lib/auth/password';
-import { createSession } from '@/lib/auth/session';
+import { buildVerificationUrl, issueVerificationToken } from '@/lib/auth/verification';
 import { getReadyDb } from '@/lib/db/bootstrap';
 import type { UserRow } from '@/lib/db/types';
+import { sendVerificationEmail } from '@/lib/email/smtp';
 import { badRequest, conflict, json, readJson, zodDetails } from '@/lib/http';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,9 +45,29 @@ export async function POST(request: Request) {
       [email.toLowerCase(), await hashPassword(password), fullName, company || null, phone || null],
     );
     const user = rows[0];
-    await createSession(user, request.headers.get('user-agent'));
+    try {
+      const token = await issueVerificationToken(user.id);
+      const verifyUrl = buildVerificationUrl(token, request);
+      await sendVerificationEmail({
+        to: user.email,
+        fullName: user.full_name,
+        verifyUrl,
+      });
+    } catch (mailErr) {
+      const mailMessage = mailErr instanceof Error ? mailErr.message : String(mailErr);
+      console.error('[auth] verification email failed:', mailMessage);
+      await db.query(`delete from users where id = $1`, [user.id]).catch(() => undefined);
+      return badRequest('Account could not be verified: failed to send verification email. Check your SMTP settings.');
+    }
     const { password_hash: _hash, ...safe } = user;
-    return json({ user: safe }, { status: 201 });
+    return json(
+      {
+        user: safe,
+        requiresVerification: true,
+        message: 'Account created. Check your email to verify your address before signing in.',
+      },
+      { status: 201 },
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (/duplicate key|unique constraint|23505/i.test(message)) {

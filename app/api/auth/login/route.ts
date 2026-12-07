@@ -35,6 +35,15 @@ export async function POST(request: Request) {
   const ok = user ? await verifyPassword(password, user.password_hash) : false;
   if (!user || !ok) return unauthorized('That email and password combination is not recognised.');
   if (!user.is_active) return unauthorized('This account has been suspended. Contact the press room.');
+  if (!user.email_verified) {
+    return Response.json(
+      {
+        error: 'Please verify your email address before signing in. Check your inbox for the verification link.',
+        code: 'EMAIL_NOT_VERIFIED',
+      },
+      { status: 403 },
+    );
+  }
 
   await createSession(user, request.headers.get('user-agent'));
   await touchLastLogin(user.id);
