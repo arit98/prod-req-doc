@@ -39,6 +39,8 @@ const FACTS = [
   { k: 'Proof gate', v: 'Production is blocked until an approved proof exists.' },
 ];
 
+export const instant = false;
+
 export default async function HomePage() {
   const user = await getSessionUser();
   const products = await listProductDefs();

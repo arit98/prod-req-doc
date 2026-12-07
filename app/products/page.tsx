@@ -12,6 +12,8 @@ export const metadata: Metadata = {
     'Twelve parameter-driven products across six divisions — labels, race numbers, MTB boards, stamps, trophies and laser cutting. Any size, priced instantly.',
 };
 
+export const instant = false;
+
 export default async function ProductsPage() {
   const products = await listProductDefs();
   return (
