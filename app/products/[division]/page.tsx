@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DIVISION_LIST, getDivision } from '@/lib/catalog/divisions';
 import { toClientProduct } from '@/lib/catalog/products';
+import { getDivisionDef, listDivisionDefs } from '@/lib/db/divisions';
 import { listProductDefs } from '@/lib/db/products';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Eyebrow } from '@/components/ui/primitives';
@@ -12,24 +12,23 @@ export const instant = false;
 
 type Props = { params: Promise<{ division: string }> };
 
-export function generateStaticParams() {
-  return DIVISION_LIST.map((division) => ({ division: division.id }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { division: slug } = await params;
-  const division = getDivision(slug);
+  const division = await getDivisionDef(slug);
   if (!division) return { title: 'Division not found' };
   return { title: division.name, description: division.description };
 }
 
 export default async function DivisionPage({ params }: Props) {
   const { division: slug } = await params;
-  const division = getDivision(slug);
+  const division = await getDivisionDef(slug);
   if (!division) notFound();
 
-  const products = await listProductDefs({ division: division.id });
-  const siblings = DIVISION_LIST.filter((d) => d.id !== division.id);
+  const [products, allDivisions] = await Promise.all([
+    listProductDefs({ division: division.id }),
+    listDivisionDefs(),
+  ]);
+  const siblings = allDivisions.filter((d) => d.id !== division.id);
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 sm:py-20">

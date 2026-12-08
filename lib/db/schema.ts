@@ -51,6 +51,30 @@ create table if not exists email_verification_tokens (
 );
 create index if not exists email_verification_user_idx on email_verification_tokens(user_id);
 
+create table if not exists password_reset_tokens (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references users(id) on delete cascade,
+  token_hash  text not null unique,          -- sha256 of the reset token
+  expires_at  timestamptz not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists password_reset_user_idx on password_reset_tokens(user_id);
+
+create table if not exists divisions (
+  id             text primary key,
+  name           text not null,
+  short          text not null,
+  tagline        text not null default '',
+  description    text not null default '',
+  accent         text not null default '#FF5C1A',
+  process        text not null default '',
+  lead_time_days integer not null default 3,
+  is_active      boolean not null default true,
+  sort_order     integer not null default 0,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+
 create table if not exists sessions (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null references users(id) on delete cascade,

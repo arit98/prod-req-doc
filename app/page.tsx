@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { DIVISION_LIST } from '@/lib/catalog/divisions';
 import { toClientProduct } from '@/lib/catalog/products';
+import { listDivisionDefs } from '@/lib/db/divisions';
 import { listProductDefs } from '@/lib/db/products';
 import { getSessionUser } from '@/lib/auth/session';
 import { formatCents } from '@/lib/pricing/engine';
@@ -43,7 +43,7 @@ export const instant = false;
 
 export default async function HomePage() {
   const user = await getSessionUser();
-  const products = await listProductDefs();
+  const [products, divisions] = await Promise.all([listProductDefs(), listDivisionDefs()]);
   const featuredList = products.filter((p) => p.featured);
   const featured = featuredList.length > 0 ? featuredList : products.slice(0, 6);
   const clientProducts = products.map(toClientProduct);
@@ -117,7 +117,7 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {DIVISION_LIST.map((division) => {
+          {divisions.map((division) => {
             const classes = divisionClasses(division.id);
             const count = products.filter((p) => p.division === division.id).length;
             return (

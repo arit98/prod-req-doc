@@ -135,15 +135,6 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { db, design, error } = await loadOwnDesign(id, user.id);
   if (error) return error;
 
-  // Designs referenced by an order are kept as the historical source of truth.
-  const { rows } = await db.query<{ c: number }>(
-    `select count(*)::int as c from order_items where design_id = $1`,
-    [design.id],
-  );
-  if ((rows[0]?.c ?? 0) > 0) {
-    return badRequest('This artwork is attached to an order and cannot be deleted.');
-  }
-
   await db.query(`delete from designs where id = $1`, [design.id]);
   return json({ ok: true });
 }

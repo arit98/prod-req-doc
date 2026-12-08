@@ -164,9 +164,16 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </label>
 
         <label className="block">
-          <span className="mono-label block text-paper/55">
-            Password {isLogin ? null : <span className="text-paper/35">min 8 characters</span>}
-          </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="mono-label block text-paper/55">
+              Password {isLogin ? null : <span className="text-paper/35">min 8 characters</span>}
+            </span>
+            {isLogin ? (
+              <Link href="/forgot-password" className="font-mono text-xs text-signal hover:underline">
+                Forgot password?
+              </Link>
+            ) : null}
+          </div>
           <input
             className="field mt-1.5 font-mono"
             type="password"
@@ -210,7 +217,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                 <button
                   type="button"
                   onClick={resendVerification}
-                  className="mono-label text-signal hover:text-signal-2 underline"
+                  className="mono-label text-signal hover:text-signal-2 underline cursor-pointer"
                 >
                   Resend verification email
                 </button>

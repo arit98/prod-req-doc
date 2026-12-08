@@ -25,14 +25,10 @@ interface ProductRecord {
   updated_at: string;
 }
 
-const CATEGORIES = [
-  { id: 'labels', label: 'Labels' },
-  { id: 'race-numbers', label: 'Race Numbers' },
-  { id: 'custom-signage', label: 'Custom Signage' },
-  { id: 'apparel', label: 'Apparel' },
-  { id: 'merchandise', label: 'Merchandise' },
-  { id: 'consumables', label: 'Consumables' },
-];
+interface DivisionOption {
+  id: string;
+  name: string;
+}
 
 interface FormState {
   name: string;
@@ -72,6 +68,7 @@ function slugify(value: string): string {
 
 export function ProductsAdmin() {
   const [products, setProducts] = useState<ProductRecord[]>([]);
+  const [divisions, setDivisions] = useState<DivisionOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -86,10 +83,17 @@ export function ProductsAdmin() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/products', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to load products');
-      const data = (await res.json()) as { products: ProductRecord[] };
-      setProducts(data.products);
+      const [prodRes, divRes] = await Promise.all([
+        fetch('/api/admin/products', { cache: 'no-store' }),
+        fetch('/api/admin/divisions', { cache: 'no-store' }),
+      ]);
+      if (!prodRes.ok) throw new Error('Failed to load products');
+      const prodData = (await prodRes.json()) as { products?: ProductRecord[] };
+      setProducts(prodData.products ?? []);
+      if (divRes.ok) {
+        const divData = (await divRes.json()) as { divisions?: DivisionOption[] };
+        setDivisions(divData.divisions ?? []);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load products');
     } finally {
@@ -267,9 +271,9 @@ export function ProductsAdmin() {
                 onChange={(e) => setForm((f) => ({ ...f, division: e.target.value }))}
                 className="w-full border border-line bg-ink px-3 py-2 font-mono text-xs text-paper"
               >
-                {CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
+                {divisions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
                   </option>
                 ))}
               </select>
@@ -392,18 +396,18 @@ export function ProductsAdmin() {
         >
           All ({products.length})
         </button>
-        {CATEGORIES.map((c) => (
+        {divisions.map((d) => (
           <button
-            key={c.id}
+            key={d.id}
             type="button"
-            onClick={() => setCategoryFilter(c.id)}
+            onClick={() => setCategoryFilter(d.id)}
             className={`px-3 py-1 font-mono text-xs border ${
-              categoryFilter === c.id
+              categoryFilter === d.id
                 ? 'border-signal bg-signal/15 text-signal'
                 : 'border-line text-paper/60 hover:text-paper'
             }`}
           >
-            {c.label}
+            {d.name}
           </button>
         ))}
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { DIVISION_LIST } from '@/lib/catalog/divisions';
 import { toClientProduct } from '@/lib/catalog/products';
+import { listDivisionDefs } from '@/lib/db/divisions';
 import { listProductDefs } from '@/lib/db/products';
 import { DivisionCard } from '@/components/ui/DivisionCard';
 import { ProductCard } from '@/components/ui/ProductCard';
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function ProductsPage() {
-  const products = await listProductDefs();
+  const [products, divisions] = await Promise.all([listProductDefs(), listDivisionDefs()]);
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 sm:py-20">
       <Eyebrow>Catalogue · 6 divisions · 12 products</Eyebrow>
@@ -36,7 +36,7 @@ export default async function ProductsPage() {
           <span className="mono-label text-paper/40">each with its own colour identity</span>
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {DIVISION_LIST.map((division) => (
+          {divisions.map((division) => (
             <DivisionCard
               key={division.id}
               division={division}

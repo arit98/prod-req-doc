@@ -45,7 +45,7 @@ export function divisionClasses(id: string): DivisionClasses {
     tagline: division?.tagline ?? '',
     description: division?.description ?? '',
     process: division?.process ?? '',
-    accent: division?.accent ?? DIVISIONS.labels.accent,
+    accent: division?.accent ?? DIVISIONS.labels?.accent ?? '#FF5C1A',
     leadTimeDays: division?.leadTimeDays ?? 3,
     ...mapped,
   };

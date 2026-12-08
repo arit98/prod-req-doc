@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicUser } from '../../lib/db/types';
 
 const NAV = [
@@ -18,6 +18,18 @@ const NAV = [
  */
 export function UserMenu({ user }: { user: PublicUser | null }) {
   const [open, setOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const adminRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (adminRef.current && !adminRef.current.contains(e.target as Node)) {
+        setAdminOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -55,14 +67,67 @@ export function UserMenu({ user }: { user: PublicUser | null }) {
               {user.full_name.split(' ')[0]}
             </Link>
             {user.role === 'admin' && (
-              <Link
-                href="/admin"
-                className={`mono-label border border-line px-3 py-2 ${
-                  isActive('/admin') ? 'border-signal text-signal' : 'text-paper/70 hover:border-paper/40'
-                }`}
-              >
-                Admin
-              </Link>
+              <div ref={adminRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAdminOpen((v) => !v)}
+                  aria-expanded={adminOpen}
+                  aria-haspopup="menu"
+                  className={`mono-label flex items-center gap-1.5 border border-line px-3 py-2 ${
+                    isActive('/admin') ? 'border-signal text-signal' : 'text-paper/70 hover:border-paper/40'
+                  }`}
+                >
+                  <span>Admin</span>
+                  <span className="text-[10px] leading-none">{adminOpen ? '▴' : '▾'}</span>
+                </button>
+                {adminOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-50 mt-1 w-44 border border-line bg-ink-2 py-1 shadow-lg"
+                  >
+                    <Link
+                      href="/admin"
+                      role="menuitem"
+                      onClick={() => setAdminOpen(false)}
+                      className={`mono-label block px-3 py-2 text-xs ${
+                        pathname === '/admin' ? 'text-signal' : 'text-paper/75 hover:bg-ink-3 hover:text-paper'
+                      }`}
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      href="/admin/products"
+                      role="menuitem"
+                      onClick={() => setAdminOpen(false)}
+                      className={`mono-label block px-3 py-2 text-xs ${
+                        isActive('/admin/products') ? 'text-signal' : 'text-paper/75 hover:bg-ink-3 hover:text-paper'
+                      }`}
+                    >
+                      Products
+                    </Link>
+                    <Link
+                      href="/admin/divisions"
+                      role="menuitem"
+                      onClick={() => setAdminOpen(false)}
+                      className={`mono-label block px-3 py-2 text-xs ${
+                        isActive('/admin/divisions') ? 'text-signal' : 'text-paper/75 hover:bg-ink-3 hover:text-paper'
+                      }`}
+                    >
+                      Divisions
+                    </Link>
+                    <Link
+                      href="/admin/users"
+                      role="menuitem"
+                      onClick={() => setAdminOpen(false)}
+                      className={`mono-label block px-3 py-2 text-xs ${
+                        isActive('/admin/users') ? 'text-signal' : 'text-paper/75 hover:bg-ink-3 hover:text-paper'
+                      }`}
+                    >
+                      Users
+                    </Link>
+                  </div>
+                )}
+              </div>
             )}
             <button
               onClick={signOut}
@@ -115,9 +180,20 @@ export function UserMenu({ user }: { user: PublicUser | null }) {
                     Account · {user.full_name}
                   </Link>
                   {user.role === 'admin' && (
-                    <Link href="/admin" onClick={() => setOpen(false)} className="mono-label block px-3 py-3 text-signal">
-                      Admin console
-                    </Link>
+                    <>
+                      <Link href="/admin" onClick={() => setOpen(false)} className="mono-label block px-3 py-3 text-signal">
+                        Admin console
+                      </Link>
+                      <Link href="/admin/products" onClick={() => setOpen(false)} className="mono-label block px-3 py-2 pl-6 text-paper/70 hover:text-paper">
+                        Products
+                      </Link>
+                      <Link href="/admin/divisions" onClick={() => setOpen(false)} className="mono-label block px-3 py-2 pl-6 text-paper/70 hover:text-paper">
+                        Divisions
+                      </Link>
+                      <Link href="/admin/users" onClick={() => setOpen(false)} className="mono-label block px-3 py-2 pl-6 text-paper/70 hover:text-paper">
+                        Users
+                      </Link>
+                    </>
                   )}
                   <button
                     onClick={() => {

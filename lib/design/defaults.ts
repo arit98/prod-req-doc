@@ -50,7 +50,7 @@ export function createDefaultDoc(
 ): DesignDoc {
   const zones = buildZones(product, size, config);
   const area = printableZone(zones);
-  const accent = DIVISIONS[product.division].accent;
+  const accent = DIVISIONS[product.division]?.accent ?? '#ff5500';
   const elements: DesignElement[] = [];
 
   const has = (key: string) => (product.mergeFields ?? []).some((f) => f.key === key);

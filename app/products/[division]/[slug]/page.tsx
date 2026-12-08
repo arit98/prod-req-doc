@@ -1,20 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DIVISION_LIST } from '@/lib/catalog/divisions';
-import { PRODUCTS, toClientProduct } from '@/lib/catalog/products';
-import { getProductByIdOrSlug, rowToProductDef } from '@/lib/db/products';
+import { toClientProduct } from '@/lib/catalog/products';
+import { getDivisionDef } from '@/lib/db/divisions';
+import { getProductByIdOrSlug, listProductDefs, rowToProductDef } from '@/lib/db/products';
 import { Configurator } from '@/components/configurator/Configurator';
 import { Eyebrow } from '@/components/ui/primitives';
 
 export const instant = false;
 
 type Props = { params: Promise<{ division: string; slug: string }> };
-
-/** Every product is code-driven, so all detail pages prerender at build. */
-export function generateStaticParams() {
-  return PRODUCTS.map((product) => ({ division: product.division, slug: product.slug }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -29,7 +24,11 @@ export default async function ProductPage({ params }: Props) {
   if (!row || row.division !== division) notFound();
   const product = rowToProductDef(row);
 
-  const divisionMeta = DIVISION_LIST.find((d) => d.id === product.division);
+  const [divisionMeta, divisionProducts] = await Promise.all([
+    getDivisionDef(product.division),
+    listProductDefs({ division: product.division }),
+  ]);
+  const siblings = divisionProducts.filter((p) => p.slug !== product.slug);
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10">
@@ -62,7 +61,7 @@ export default async function ProductPage({ params }: Props) {
       <nav className="mt-16 border-t border-line pt-6">
         <div className="mono-label mb-3 text-paper/40">More in {divisionMeta?.name}</div>
         <div className="flex flex-wrap gap-2">
-          {PRODUCTS.filter((p) => p.division === product.division && p.slug !== product.slug).map(
+          {siblings.map(
             (sibling) => (
               <Link
                 key={sibling.slug}

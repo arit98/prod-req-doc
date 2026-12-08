@@ -71,12 +71,12 @@ export function DesignsList() {
               const product = getProduct(String(doc?.meta?.productSlug ?? ''));
               return (
                 <div key={d.id} className="panel reg-mark flex flex-col">
-                  <div className="grid-paper flex h-44 items-center justify-center border-b border-line bg-ink p-4">
+                  <div className="grid-paper flex h-44 items-center justify-center overflow-hidden border-b border-line bg-ink p-4">
                     {d.thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.thumb} alt={d.name} className="max-h-40 max-w-full object-contain" />
+                      <img src={d.thumb} alt={d.name} className="max-h-full max-w-full object-contain" />
                     ) : (
-                      doc ? <PreviewCanvas doc={doc} showGuides={false} maxWidth={220} /> : <span className="font-mono text-xs text-paper/30">—</span>
+                      doc ? <PreviewCanvas doc={doc} showGuides={false} maxWidth={144} /> : <span className="font-mono text-xs text-paper/30">—</span>
                     )}
                   </div>
                   <div className="p-4">
