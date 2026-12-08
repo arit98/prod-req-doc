@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, Eyebrow } from '@/components/ui/primitives';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 /**
  * Shared sign-in / sign-up form.
@@ -174,9 +175,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               </Link>
             ) : null}
           </div>
-          <input
-            className="field mt-1.5 font-mono"
-            type="password"
+          <PasswordInput
             value={form.password}
             onChange={(e) => update('password', e.target.value)}
             autoComplete={isLogin ? 'current-password' : 'new-password'}

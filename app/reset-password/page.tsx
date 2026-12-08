@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button, Eyebrow } from '@/components/ui/primitives';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 function ResetPasswordForm() {
   const params = useSearchParams();
@@ -78,9 +79,7 @@ function ResetPasswordForm() {
             <span className="mono-label block text-paper/55">
               New password <span className="text-paper/35">min 8 characters</span>
             </span>
-            <input
-              className="field mt-1.5 font-mono"
-              type="password"
+            <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
@@ -91,9 +90,7 @@ function ResetPasswordForm() {
 
           <label className="block">
             <span className="mono-label block text-paper/55">Confirm password</span>
-            <input
-              className="field mt-1.5 font-mono"
-              type="password"
+            <PasswordInput
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"

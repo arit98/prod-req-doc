@@ -131,7 +131,7 @@ export function UserMenu({ user }: { user: PublicUser | null }) {
             )}
             <button
               onClick={signOut}
-              className="mono-label px-3 py-2 text-paper/50 transition-colors hover:text-danger"
+              className="mono-label px-3 py-2 text-paper/50 transition-colors hover:text-danger cursor-pointer"
             >
               Sign out
             </button>
@@ -200,7 +200,7 @@ export function UserMenu({ user }: { user: PublicUser | null }) {
                       setOpen(false);
                       void signOut();
                     }}
-                    className="mono-label block w-full px-3 py-3 text-left text-paper/50"
+                    className="mono-label block w-full px-3 py-3 text-left text-paper/50 cursor-pointer"
                   >
                     Sign out
                   </button>

@@ -1,7 +1,10 @@
 import Link from 'next/link';
-import { DIVISION_LIST } from '../../lib/catalog/divisions';
+import { Suspense } from 'react';
+import { getSessionUser } from '../../lib/auth/session';
+import { listDivisions } from '../../lib/db/divisions';
 import { describeBackend } from '../../lib/db/client';
 import { CURRENCY, TAX_LABEL, TAX_RATE } from '../../lib/pricing/engine';
+import { FooterSignOutButton } from './FooterSignOutButton';
 
 /** Module-scope so static prerendering sees one stable value. */
 const CURRENT_YEAR = new Date().getFullYear();
@@ -26,18 +29,9 @@ export function SiteFooter() {
 
           <div>
             <div className="mono-label text-paper/40">Divisions</div>
-            <ul className="mt-3 space-y-2">
-              {DIVISION_LIST.map((division) => (
-                <li key={division.id}>
-                  <Link
-                    href={`/products/${division.id}`}
-                    className="text-sm text-paper/70 transition-colors hover:text-signal"
-                  >
-                    {division.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Suspense fallback={<ul className="mt-3 space-y-2" />}>
+              <FooterDivisionsList />
+            </Suspense>
           </div>
 
           <div>
@@ -47,8 +41,6 @@ export function SiteFooter() {
                 { href: '/how-it-works', label: 'How it works' },
                 { href: '/products', label: 'Full catalogue' },
                 { href: '/account', label: 'Account & reorders' },
-                { href: '/admin', label: 'Production console' },
-                { href: '/login', label: 'Sign in' },
               ].map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="text-sm text-paper/70 transition-colors hover:text-signal">
@@ -56,6 +48,20 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <Suspense fallback={null}>
+                <FooterAdminLink />
+              </Suspense>
+              <li>
+                <Suspense
+                  fallback={
+                    <Link href="/login" className="text-sm text-paper/70 transition-colors hover:text-signal">
+                      Sign in
+                    </Link>
+                  }
+                >
+                  <FooterAuthLink />
+                </Suspense>
+              </li>
             </ul>
           </div>
 
@@ -84,5 +90,49 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+async function FooterDivisionsList() {
+  const divisions = await listDivisions();
+  return (
+    <ul className="mt-3 space-y-2">
+      {divisions.map((division) => (
+        <li key={division.id}>
+          <Link
+            href={`/products/${division.id}`}
+            className="text-sm text-paper/70 transition-colors hover:text-signal"
+          >
+            {division.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function FooterAdminLink() {
+  const user = await getSessionUser();
+  if (user?.role !== 'admin') {
+    return null;
+  }
+  return (
+    <li>
+      <Link href="/admin" className="text-sm text-paper/70 transition-colors hover:text-signal">
+        Production console
+      </Link>
+    </li>
+  );
+}
+
+async function FooterAuthLink() {
+  const user = await getSessionUser();
+  if (user) {
+    return <FooterSignOutButton />;
+  }
+  return (
+    <Link href="/login" className="text-sm text-paper/70 transition-colors hover:text-signal">
+      Sign in
+    </Link>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StatusDot } from '@/components/ui/StatusChip';
 import { Button, EmptyState } from '@/components/ui/primitives';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { formatCents } from '@/lib/pricing/engine';
 import type { PublicUser } from '@/lib/db/types';
 
@@ -257,9 +258,7 @@ export function UsersAdmin() {
               <span className="mono-label block text-paper/55">
                 {editingUser ? 'New password (leave blank to keep)' : 'Password (min 8 chars)'}
               </span>
-              <input
-                className="field mt-1.5 font-mono"
-                type="password"
+              <PasswordInput
                 value={form.password}
                 onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
                 required={!editingUser}
