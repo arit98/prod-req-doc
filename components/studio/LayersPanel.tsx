@@ -45,35 +45,35 @@ export function LayersPanel({ doc, selectedId, onSelect, onDelete, onDuplicate, 
     const el: DesignElement =
       kind === 'text'
         ? ({
-            ...base,
-            kind: 'text',
-            text: '{{number}}',
-            fontFamily: 'sans',
-            fontWeight: 'bold',
-            fontStyle: 'normal',
-            fontSize: 5,
-            lineHeight: 1.1,
-            align: 'center',
-            valign: 'middle',
-            color: '#111111',
-            uppercase: false,
-          } as DesignElement)
+          ...base,
+          kind: 'text',
+          text: '{{number}}',
+          fontFamily: 'sans',
+          fontWeight: 'bold',
+          fontStyle: 'normal',
+          fontSize: 5,
+          lineHeight: 1.1,
+          align: 'center',
+          valign: 'middle',
+          color: '#111111',
+          uppercase: false,
+        } as DesignElement)
         : kind === 'rect'
           ? ({
-              ...base,
-              kind: 'rect',
-              fill: '#111111',
-              stroke: 'transparent',
-              strokeWidth: 0,
-              radius: 0,
-            } as DesignElement)
+            ...base,
+            kind: 'rect',
+            fill: '#111111',
+            stroke: 'transparent',
+            strokeWidth: 0,
+            radius: 0,
+          } as DesignElement)
           : ({
-              ...base,
-              kind: 'ellipse',
-              fill: '#111111',
-              stroke: 'transparent',
-              strokeWidth: 0,
-            } as DesignElement);
+            ...base,
+            kind: 'ellipse',
+            fill: '#111111',
+            stroke: 'transparent',
+            strokeWidth: 0,
+          } as DesignElement);
     onAddElement(el);
   };
 
@@ -103,9 +103,8 @@ export function LayersPanel({ doc, selectedId, onSelect, onDelete, onDuplicate, 
           [...doc.elements].reverse().map((el) => (
             <li
               key={el.id}
-              className={`group flex items-center gap-2 border-b border-line-soft px-3 py-2 transition-colors ${
-                el.id === selectedId ? 'bg-signal/5' : 'hover:bg-ink-3/50'
-              }`}
+              className={`group flex items-center gap-2 border-b border-line-soft px-3 py-2 transition-colors ${el.id === selectedId ? 'bg-signal/5' : 'hover:bg-ink-3/50'
+                }`}
             >
               <button
                 type="button"
@@ -121,7 +120,7 @@ export function LayersPanel({ doc, selectedId, onSelect, onDelete, onDuplicate, 
 
               <button
                 type="button"
-                onClick={() => onMoveLayer(el.id, -1)}
+                onClick={() => onMoveLayer(el.id, 1)}
                 className="mono-label px-1 text-paper/40 hover:text-paper"
                 aria-label={`Move ${KIND_LABEL[el.kind]} up`}
               >
@@ -129,7 +128,7 @@ export function LayersPanel({ doc, selectedId, onSelect, onDelete, onDuplicate, 
               </button>
               <button
                 type="button"
-                onClick={() => onMoveLayer(el.id, 1)}
+                onClick={() => onMoveLayer(el.id, -1)}
                 className="mono-label px-1 text-paper/40 hover:text-paper"
                 aria-label={`Move ${KIND_LABEL[el.kind]} down`}
               >
